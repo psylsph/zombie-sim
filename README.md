@@ -204,3 +204,7 @@ survivors behind Harbor's 4 m wall.
 None of the divergences touch the headline: what predicts survival is how many villages were
 still singing at year 100, and the reason is that a song is the only thing that keeps a wall
 maintained across generations.
+
+## License
+
+MIT — see [LICENSE](LICENSE). three.js (in `webapp/static/vendor/three/`) is MIT-licensed by its authors.
