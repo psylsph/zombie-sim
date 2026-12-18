@@ -1,0 +1,18 @@
+# 1,000 replicates, invasion at year 100
+survival 54.4%  mean songs 1.23  population(median) 1269  mean survivors 431.7
+  songs  0:  238 runs  survived   0.0%
+  songs  1:  411 runs  survived  49.4%
+  songs  2:  245 runs  survived  95.9%
+  songs 3+:  106 runs  survived 100.0%
+
+# Horizon comparison (500 replicates each)
+   10 years: survival  13.4%  pop 572  songs 0.7
+   50 years: survival  58.8%  pop 1175  songs 1.24
+  100 years: survival  54.8%  pop 1270  songs 1.24
+
+# Ablation: song that protects nothing
+survival 0.0%  mean songs 1.23  population(median) 1271  mean survivors 0.0
+  songs  0:  118 runs  survived   0.0%
+  songs  1:  206 runs  survived   0.0%
+  songs  2:  122 runs  survived   0.0%
+  songs 3+:   54 runs  survived   0.0%

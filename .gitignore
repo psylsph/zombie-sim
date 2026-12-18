@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.log
+# old 2D scene, no longer used
+webapp/static/scene.js
+webapp/static/vendor/pixi.min.js

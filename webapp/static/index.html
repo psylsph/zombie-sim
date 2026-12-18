@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zombie Sim — 100 years to prepare</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23161c24'/%3E%3Ccircle cx='13' cy='13' r='5' fill='%233ddc97'/%3E%3Ccircle cx='21' cy='20' r='4' fill='%23ff6b5e'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0e1217; --panel:#161c24; --panel2:#1d2531; --border:#2a3444;
+    --text:#e7eef5; --muted:#8b98a9; --accent:#ff6b5e; --gold:#f5c451;
+    --harbor:#4aa8ff; --river:#3ddc97; --hill:#f0a63a; --forest:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--border);
+    border-radius:7px;padding:6px 10px;cursor:pointer;transition:background .12s,border-color .12s}
+  button:hover:not(:disabled){background:#273244;border-color:#3b4a60}
+  button:disabled{opacity:.38;cursor:not-allowed}
+  button.primary{background:#2a4a3d;border-color:#3d6e5a}
+  button.primary:hover:not(:disabled){background:#33594a}
+  button.danger{background:#47262a;border-color:#6b3b40}
+  input[type=range]{width:100%;accent-color:var(--accent);height:18px}
+  input[type=number],select{font:inherit;color:var(--text);background:var(--panel2);
+    border:1px solid var(--border);border-radius:6px;padding:5px 8px}
+  header{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    padding:10px 16px;background:#0b0f14ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--border)}
+  header h1{margin:0;font-size:18px;letter-spacing:.2px;white-space:nowrap}
+  header h1 span{font-size:12px;font-weight:400;color:var(--muted);margin-left:6px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .chip{background:var(--panel2);border:1px solid var(--border);border-radius:999px;
+    padding:3px 10px;font-size:12px;color:var(--muted);white-space:nowrap}
+  .chip b{color:var(--text);font-weight:600}
+  .chip.warn{border-color:#7a5a22;color:var(--gold)}
+  .chip.good{border-color:#2f6b52;color:#6fe3b0}
+  .chip.bad{border-color:#7a3038;color:#ff8a80}
+  main{display:grid;grid-template-columns:352px minmax(0,1fr);gap:14px;
+    max-width:1560px;margin:0 auto;padding:14px}
+  aside{display:flex;flex-direction:column;gap:12px}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:12px}
+  .panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+    margin:0 0 10px;display:flex;align-items:center;gap:8px;cursor:default}
+  .panel h2 .sub{font-size:11px;text-transform:none;letter-spacing:0;color:#6d7a8c;margin-left:auto}
+  .panel.collapsed .pbody{display:none}
+  .panel h2[data-toggle]{cursor:pointer}
+  .panel h2[data-toggle]::after{content:"▾";margin-left:6px;color:var(--muted);transition:transform .15s}
+  .panel.collapsed h2[data-toggle]::after{transform:rotate(-90deg)}
+  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  .row .grow{flex:1;min-width:0}
+  .btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .ctl{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);flex:1;min-width:120px}
+  .ctl .val{color:var(--text);float:right;font-variant-numeric:tabular-nums}
+  .tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+  .tab{flex:1;min-width:64px;text-align:center;border-radius:7px;padding:6px 4px;border:1px solid var(--border);
+    background:var(--panel2);cursor:pointer;font-size:13px;border-top-width:3px}
+  .tab.sel{background:#233043;box-shadow:inset 0 0 0 1px #3b5375}
+  .tab .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .godrow{margin-bottom:10px}
+  .godrow > label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:2px}
+  .godrow > label b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+  .godrow.disabled{opacity:.45;pointer-events:none}
+  .hint{font-size:11.5px;color:#6d7a8c;margin:-4px 0 8px}
+  #banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-radius:11px;
+    margin-bottom:12px;border:1px solid var(--border);background:var(--panel)}
+  #banner[hidden]{display:none}
+  #banner.win{background:#12281f;border-color:#2f6b52}
+  #banner.lose{background:#2a1518;border-color:#7a3038}
+  #banner .big{font-size:17px;font-weight:700;letter-spacing:.3px}
+  #banner .detail{font-size:13px;color:var(--muted)}
+  .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .card{position:relative;background:var(--panel);border:1px solid var(--border);border-radius:11px;
+    padding:10px 11px;cursor:pointer;border-top:3px solid var(--vc);transition:box-shadow .12s,background .12s}
+  .card:hover{background:#1b2330}
+  .card.sel{box-shadow:inset 0 0 0 1px var(--vc)}
+  .card .cname{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;margin-bottom:6px}
+  .card .song{margin-left:auto;font-size:12px;padding:1px 6px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+  .card .song.on{color:var(--gold);border-color:#7a5a22;background:#2a2110}
+  .card .stat{display:flex;justify-content:space-between;font-size:12.5px;padding:1.5px 0}
+  .card .stat span:first-child{color:var(--muted)}
+  .card .stat span:last-child{font-variant-numeric:tabular-nums}
+  .meter{height:5px;border-radius:3px;background:#202936;overflow:hidden;margin:2px 0 4px}
+  .meter > i{display:block;height:100%;background:var(--vc)}
+  .card .statusline{margin-top:5px;font-size:11.5px;color:var(--muted)}
+  .chartBox{background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:10px 12px;margin-bottom:12px}
+  .chartBox h3{margin:0 0 4px;font-size:13px;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .chartBox h3 .note{font-weight:400;font-size:11.5px;color:var(--muted)}
+  .legend{display:inline-flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+  canvas{display:block;width:100%;height:158px}
+  #sceneBox h3{justify-content:flex-start}
+  #sceneWrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:#9fd0e6}
+  #sceneWrap canvas{position:absolute;left:0;top:0;display:block}
+  #sceneYear{position:absolute;left:14px;top:10px;font-size:18px;font-weight:800;letter-spacing:.12em;
+    color:#fff;text-shadow:0 1px 4px #000c;font-variant-numeric:tabular-nums;pointer-events:none}
+  #sceneLabels{position:absolute;inset:0;pointer-events:none}
+  .slabel{position:absolute;transform:translate(-50%,-100%);font-size:11px;padding:1px 7px;border-radius:999px;
+    background:#0b1622d9;border:1px solid #ffffff2e;color:#e8f1fa;white-space:nowrap;display:flex;gap:5px;
+    align-items:center;line-height:1.55;font-variant-numeric:tabular-nums}
+  .slabel b{font-weight:700}
+  .slabel.sing{color:var(--gold);border-color:#7a5a22}
+  .slabel.fallen{color:#ff9a90;border-color:#7a3038}
+  .slabel .dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:0 0 auto}
+  .sceneFallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:var(--muted);font-size:13px;text-align:center;padding:12px}
+  #invSummary{font-size:13.5px;color:var(--text);margin-bottom:8px;display:flex;gap:14px;flex-wrap:wrap}
+  #invSummary b{font-variant-numeric:tabular-nums}
+  .invPill{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+  .invPill.fighting{color:#ffb199;border-color:#7a4a3a}
+  .invPill.fallen{color:#ff8a80;border-color:#7a3038}
+  .invPill.held{color:#6fe3b0;border-color:#2f6b52}
+  .invPill.spared{color:#9fd0ff;border-color:#3b5375}
+  #log{max-height:230px;overflow-y:auto;font-size:12.5px;display:flex;flex-direction:column;gap:2px}
+  #log .e{padding:3px 6px;border-radius:5px}
+  #log .e.god{background:#221a2c;color:#e3d1ff}
+  #log .e .yr{color:var(--muted);margin-right:6px;font-variant-numeric:tabular-nums}
+  .prow{margin-bottom:9px}
+  .prow label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);gap:8px}
+  .prow label output{color:var(--text);font-variant-numeric:tabular-nums}
+  .pgroup{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#6d7a8c;
+    margin:12px 0 6px;border-bottom:1px solid var(--border);padding-bottom:3px}
+  .pgroup:first-child{margin-top:0}
+  .ensHeadline{font-size:13px;margin-bottom:8px;line-height:1.6}
+  .ensHeadline b{font-size:15px}
+  table.ens{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}
+  table.ens th,table.ens td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--border)}
+  table.ens th{color:var(--muted);font-weight:500}
+  .bar{height:7px;border-radius:3px;background:#202936;min-width:60px;overflow:hidden}
+  .bar i{display:block;height:100%;background:#3ddc97}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);
+    background:#233043;border:1px solid #3b5375;border-radius:9px;padding:9px 16px;font-size:13px;
+    opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:50;max-width:90vw}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.err{border-color:#7a3038;background:#2a1518}
+  /* wide screens: controls | big island (sticky) | charts */
+  @media (min-width:1600px){
+    main{max-width:none;grid-template-columns:340px minmax(0,1fr)}
+    #main{display:grid;grid-template-columns:minmax(0,1fr) clamp(440px,27vw,660px);column-gap:14px;row-gap:0;align-items:start}
+    #banner{grid-column:1/-1;grid-row:1} #cards{grid-column:1/-1;grid-row:2}
+    #sceneBox{grid-column:1;grid-row:3;position:sticky;top:64px}
+    #sideCol{grid-column:2;grid-row:3;min-width:0}
+    #sceneWrap{aspect-ratio:auto;height:calc(100vh - 128px - var(--cardsH,150px));min-height:440px}
+    #log{max-height:42vh;overflow:auto}
+  }
+  @media (min-width:2400px){
+    main{grid-template-columns:380px minmax(0,1fr)}
+    canvas{height:190px}
+  }
+  @media (max-width:980px){
+    main{grid-template-columns:1fr;padding:10px}
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+    header{padding:8px 10px}
+    canvas{height:140px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Zombie Sim <span>100 years to prepare</span></h1>
+  <div class="chips">
+    <span class="chip" id="chipYear">Year <b>0</b> / 100</span>
+    <span class="chip" id="chipPhase">Preparing</span>
+    <span class="chip" id="chipWave" hidden></span>
+    <span class="chip" id="chipWeather" hidden></span>
+    <span class="chip" id="chipSeed">Seed <b>1</b></span>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <section class="panel">
+      <h2>Run</h2>
+      <div class="row">
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnStep">+1 yr</button>
+        <button id="btnStep10">+10 yr</button>
+        <button id="btnSkip">Skip ⏭</button>
+      </div>
+      <div class="row">
+        <label class="ctl" style="min-width:90px">Speed
+          <select id="selSpeed">
+            <option value="slow">Slow</option>
+            <option value="normal" selected>Normal</option>
+            <option value="fast">Fast</option>
+            <option value="turbo">Turbo</option>
+          </select>
+        </label>
+        <label class="ctl">Horde every <span class="val"><b id="vHorizon">100</b> yrs</span>
+          <input type="range" id="rHorizon" min="5" max="100" step="5" value="100">
+        </label>
+      </div>
+      <div class="row">
+        <label class="ctl">Seed
+          <input type="number" id="inpSeed" value="1" min="0" step="1">
+        </label>
+        <button id="btnDice" title="Random seed" style="align-self:flex-end">🎲</button>
+        <button id="btnNew" class="primary" style="align-self:flex-end">New game</button>
+      </div>
+      <div class="row">
+        <label class="ctl">Horde lands at
+          <select id="selLanding">
+            <option value="random" selected>Random (new each horde)</option>
+            <option value="Forest">Forest (as in the video)</option>
+            <option value="Hill">Hill</option>
+            <option value="River">River</option>
+            <option value="Harbor">Harbor</option>
+          </select>
+        </label>
+      </div>
+      <div class="hint">“Horde every”, seed, landing and parameters take effect on <b>New game</b>. The horde returns every that many years (override in Parameters → World).</div>
+    </section>
+
+    <section class="panel" id="godPanel">
+      <h2>⚡ Play god <span class="sub" id="godSub"></span></h2>
+      <div class="tabs" id="godTabs"></div>
+      <div class="godrow" id="gr-belief">
+        <label>Belief <b id="gbVal">75</b></label>
+        <input type="range" id="gbRange" min="0" max="100" step="1" value="75">
+        <div class="btnrow">
+          <button data-act="nudge_belief" data-val="-10">−10</button>
+          <button data-act="nudge_belief" data-val="10">+10</button>
+          <button data-act="inspire">Inspire</button>
+          <button data-act="doubt">False alarm</button>
+        </div>
+      </div>
+      <div class="godrow" id="gr-song">
+        <label>The song</label>
+        <div class="btnrow">
+          <button data-act="teach_song">🎵 Teach the song</button>
+          <button data-act="forget_song">Forget song</button>
+          <button data-act="kill_song_holder">One singer dies</button>
+        </div>
+      </div>
+      <div class="godrow" id="gr-wall">
+        <label>Wall height <b id="gwVal">0.0 m</b></label>
+        <input type="range" id="gwRange" min="0" max="6" step="0.1" value="0">
+        <div class="btnrow"><button data-act="raze_wall" class="danger">Raze wall</button></div>
+      </div>
+      <div class="godrow" id="gr-food">
+        <label>Stored food <b id="gfVal">0.00 yrs</b></label>
+        <input type="range" id="gfRange" min="0" max="1" step="0.05" value="0">
+        <div class="btnrow"><button data-act="blight">Blight (−60%)</button></div>
+      </div>
+      <div class="godrow" id="gr-people">
+        <label>People</label>
+        <div class="btnrow">
+          <button data-act="add_people" data-val="25">+25 settlers</button>
+          <button data-act="cull" data-val="0.25" class="danger">Plague (−25%)</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel collapsed" id="paramsPanel">
+      <h2 data-toggle>Parameters <span class="sub">apply on new game</span></h2>
+      <div class="pbody">
+        <div id="paramsBody"></div>
+        <div class="row" style="margin-top:10px">
+          <button id="btnApplyParams" class="primary">Apply &amp; new game</button>
+          <button id="btnResetParams">Reset defaults</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel collapsed" id="ensPanel">
+      <h2 data-toggle>Run ensemble <span class="sub">Monte Carlo</span></h2>
+      <div class="pbody">
+        <div class="row">
+          <label class="ctl">Replicates
+            <input type="number" id="ensRuns" value="200" min="10" max="2000" step="10">
+          </label>
+          <button id="btnEns" class="primary" style="align-self:flex-end">Run ensemble</button>
+        </div>
+        <div class="hint">Current parameters, horizon and seed (consecutive seeds). ~5 s for 200 runs.</div>
+        <div id="ensResult"></div>
+      </div>
+    </section>
+  </aside>
+
+  <section id="main">
+    <div id="banner" hidden></div>
+    <div class="cards" id="cards"></div>
+
+    <div class="chartBox" id="sceneBox">
+      <h3>Island <span class="note" id="sceneNote"></span></h3>
+      <div id="sceneWrap">
+        <canvas id="cScene"></canvas>
+        <div id="sceneYear">YEAR 0</div>
+        <div id="sceneLabels"></div>
+      </div>
+    </div>
+
+    <div id="sideCol">
+    <div id="prepCharts">
+      <div class="chartBox">
+        <h3>Belief <span class="legend" id="legBelief"></span></h3>
+        <canvas id="cBelief"></canvas>
+      </div>
+      <div class="chartBox">
+        <h3>Wall height (m) <span class="legend" id="legWall"></span></h3>
+        <canvas id="cWall"></canvas>
+      </div>
+      <div class="chartBox">
+        <h3>Population <span class="legend" id="legPop"></span></h3>
+        <canvas id="cPop"></canvas>
+      </div>
+    </div>
+
+    <div id="invCharts" hidden>
+      <div class="chartBox">
+        <h3>Invasion <span class="note" id="invDayNote"></span></h3>
+        <div id="invSummary"></div>
+        <canvas id="cZombies"></canvas>
+      </div>
+      <div class="chartBox">
+        <h3>Villages during the invasion <span class="legend" id="legInvPop"></span></h3>
+        <canvas id="cInvPop"></canvas>
+      </div>
+    </div>
+
+    <div class="chartBox" id="logBox">
+      <h3>Chronicle</h3>
+      <div id="log"></div>
+    </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script type="importmap">
+{"imports":{"three":"/static/vendor/three/three.module.min.js","three/addons/":"/static/vendor/three/addons/"}}
+</script>
+<script>window.ZSceneReady = new Promise(r => { window.__zsceneResolve = r; });</script>
+<script type="module" src="/static/scene3d.js?v=16"></script>
+<script>
+"use strict";
+
+const VILLAGES = ["Harbor","River","Hill","Forest"];
+const ORDER = ["Forest","Hill","River","Harbor"];
+const COLORS = {Harbor:"#4aa8ff", River:"#3ddc97", Hill:"#f0a63a", Forest:"#a78bfa"};
+let sceneReady = false;
+
+const SPEEDS = {
+  slow:   {years:1,  days:1,  delay:380},
+  normal: {years:1,  days:1,  delay:140},
+  fast:   {years:3,  days:3,  delay:110},
+  turbo:  {years:10, days:10, delay:55},
+};
+
+let PARAMS = [], DEFAULTS = {}, cfg = {};
+let S = null;                 // last server state
+let hist = {};                // hist[village] = {year:[], belief:[], wall:[], pop:[], food:[]}
+let markers = [];             // god intervention markers on the year axis
+let invSnaps = [];            // invasion day snapshots
+let selectedVillage = "Harbor";
+let playing = false, playTimer = null;
+let busy = false;             // a network step is in flight
+let toastTimer = null;
+
+const $ = (id) => document.getElementById(id);
+
+// ---------- small utils ----------
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmtInt(n){ return Math.round(n).toLocaleString(); }
+function niceCeil(v){
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const f = v / p;
+  const n = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+  return n * p;
+}
+function fmtVal(name, v){
+  if (Math.abs(v) > 0 && Math.abs(v) < 0.01) return v.toExponential(2);
+  const p = PARAMS.find(x => x.name === name);
+  const step = p ? p.step : 0.01;
+  const dec = step >= 1 ? 0 : Math.min(4, Math.ceil(-Math.log10(step)));
+  return Number(v).toFixed(dec);
+}
+function toast(msg, isErr){
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "show" + (isErr ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = "", 2600);
+}
+async function api(path, body){
+  const opt = body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)};
+  const r = await fetch(path, opt);
+  if (r.status === 404 && path.startsWith("/api/session/")) {
+    // the server was restarted (or the game expired): start over instead of failing every click
+    if (!api._recovering) {
+      api._recovering = true;
+      try { await newGame(); } finally { api._recovering = false; }
+      toast("The server was restarted, so this game was lost — a new game has started. Try that again.", true);
+    }
+    throw Object.assign(new Error("game restarted"), {quiet: true});
+  }
+  if (!r.ok) throw new Error((await r.text()).slice(0, 400));
+  return r.json();
+}
+
+// ---------- chart renderer ----------
+function drawChart(cv, opt){
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 42, padR = 14, padT = 8, padB = 20;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const xMax = Math.max(1, opt.xMax || 1);
+  const yMin = opt.yMin || 0;
+  let yMax = opt.yMax || 0;
+  if (!yMax){
+    let m = 0;
+    for (const s of opt.series) for (const p of s.pts) if (p[1] != null && p[1] > m) m = p[1];
+    for (const r of (opt.refLines || [])) if (r.y > m) m = r.y;
+    yMax = niceCeil(m || 1);
+  }
+  const X = x => padL + (x / xMax) * pw;
+  const Y = y => padT + ph - ((y - yMin) / (yMax - yMin)) * ph;
+
+  // grid + y labels
+  ctx.font = "10.5px system-ui,sans-serif";
+  ctx.textBaseline = "middle";
+  const ticks = 4;
+  for (let i = 0; i <= ticks; i++){
+    const v = yMin + (yMax - yMin) * i / ticks;
+    const y = Y(v);
+    ctx.strokeStyle = i === 0 ? "#33404f" : "#1e2733";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillStyle = "#7d8a9c"; ctx.textAlign = "right";
+    const lab = yMax <= 6 ? v.toFixed(1) : (yMax >= 10000 ? Math.round(v).toLocaleString() : Math.round(v).toString());
+    ctx.fillText(lab, padL - 6, y);
+  }
+  // x labels
+  ctx.textAlign = "center"; ctx.fillStyle = "#7d8a9c";
+  const xt = 4;
+  for (let i = 0; i <= xt; i++){
+    const xv = xMax * i / xt;
+    const label = xMax >= 20 ? String(Math.round(xv)) : (Math.round(xv * 10) / 10).toString();
+    ctx.fillText(label, X(xv), H - 8);
+  }
+  ctx.fillStyle = "#5d6a7c"; ctx.textAlign = "left";
+  if (opt.xLabel) ctx.fillText(opt.xLabel, padL + 4, H - 8);
+
+  // reference lines
+  for (const r of (opt.refLines || [])){
+    const y = Y(r.y);
+    ctx.save();
+    ctx.strokeStyle = r.color || "#7a5a22";
+    ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.setLineDash([]);
+    if (r.label){
+      ctx.fillStyle = r.color || "#a08040";
+      ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+      ctx.fillText(r.label, W - padR - 2, y - 2);
+    }
+    ctx.restore();
+  }
+
+  // markers (god interventions)
+  for (const m of (opt.markers || [])){
+    const x = X(m.x);
+    ctx.save();
+    ctx.strokeStyle = "rgba(200,160,255,.28)";
+    ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+    ctx.fillStyle = "rgba(200,160,255,.7)";
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x - 4, padT + 6); ctx.lineTo(x + 4, padT + 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  // series
+  for (const s of opt.series){
+    if (!s.pts || !s.pts.length) continue;
+    ctx.save();
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 1.7;
+    if (s.dash) ctx.setLineDash(s.dash);
+    ctx.beginPath();
+    let started = false;
+    for (const p of s.pts){
+      if (p[1] == null){ started = false; continue; }
+      const x = X(p[0]), y = Y(p[1]);
+      if (!started){ ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // end dot
+    const last = [...s.pts].reverse().find(p => p[1] != null);
+    if (last){
+      ctx.fillStyle = s.color;
+      ctx.beginPath(); ctx.arc(X(last[0]), Y(last[1]), 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function legendHtml(villages){
+  return villages.map(v => `<span><i style="background:${COLORS[v]}"></i>${v}</span>`).join("");
+}
+
+function drawCharts(){
+  const xMax = S ? S.horizon : 100;
+  // belief
+  drawChart($("cBelief"), {
+    xMax, yMax: 100,
+    series: VILLAGES.map(v => ({color: COLORS[v], pts: hist[v].year.map((y, i) => [y, hist[v].belief[i]])})),
+    markers,
+  });
+  // wall (threshold reference from the live session's config)
+  const thr = S ? Number(S.threshold) : 1.5;
+  drawChart($("cWall"), {
+    xMax,
+    series: VILLAGES.map(v => ({color: COLORS[v], pts: hist[v].year.map((y, i) => [y, hist[v].wall[i]])})),
+    refLines: (isFinite(thr) && thr > 0) ? [{y: thr, label: `unclimbable ≥ ${thr.toFixed(1)} m`}] : [],
+    markers,
+  });
+  // population
+  drawChart($("cPop"), {
+    xMax,
+    series: VILLAGES.map(v => ({color: COLORS[v], pts: hist[v].year.map((y, i) => [y, hist[v].pop[i]])})),
+    markers,
+  });
+
+  // invasion charts
+  if (invSnaps.length){
+    const dayMax = Math.max(10, invSnaps[invSnaps.length - 1].day);
+    drawChart($("cZombies"), {
+      xMax: dayMax,
+      series: [{color:"#ff6b5e", pts: invSnaps.map(s => [s.day, s.zombies])}],
+      xLabel: "days",
+    });
+    drawChart($("cInvPop"), {
+      xMax: dayMax,
+      series: invOrder().map(v => ({color: COLORS[v], pts: invSnaps.map(s => [s.day, s.pops[v]])})),
+      xLabel: "days",
+    });
+  }
+}
+
+// ---------- rendering ----------
+function invSnap(){ return invSnaps.length ? invSnaps[invSnaps.length - 1] : null; }
+// route the horde takes this game (landing village first)
+function invOrder(){ const sn = invSnap(); return (sn && sn.order) || ORDER; }
+
+function renderChips(){
+  const phaseLabel = {prepare:"Preparing", ready:"Horde at the gates", invasion:"Invasion", done:"Finished"}[S.phase] || S.phase;
+  $("chipYear").innerHTML = S.extended
+    ? `Year <b>${S.year}</b> · next horde ${S.next_wave}`
+    : `Year <b>${S.year}</b> / ${S.horizon}`;
+  const cw = $("chipWave");
+  cw.hidden = !S.extended;
+  if (S.extended) cw.innerHTML = `Horde <b>#${S.wave}</b>${S.waves.length ? ` · ${S.waves.filter(w => w.survived).length} survived` : ""}`;
+  const wx = $("chipWeather");
+  let W = S.weather;
+  const fresh = W && W.kind && W.kind !== "fair" && W.year === S.year && S.phase === "prepare";
+  if (fresh) renderChips._w = {...W, until: Date.now() + 4000};          // keep it up long enough to read
+  else if (renderChips._w && Date.now() < renderChips._w.until) W = renderChips._w;
+  else W = null;
+  wx.hidden = !W;
+  if (!wx.hidden){
+    const ic = {drought:"☀️ Drought", flood:"🌊 Flood", storm:"🌪 Storm", winter:"❄️ Hard winter", bountiful:"🌾 Bountiful year"}[W.kind] || W.kind;
+    wx.textContent = `${ic} · year ${W.year}`; wx.className = "chip" + (W.kind === "bountiful" ? " good" : " warn");
+  }
+  const cp = $("chipPhase");
+  cp.textContent = phaseLabel;
+  cp.className = "chip" + (S.phase === "invasion" ? " bad" : S.phase === "ready" ? " warn" : S.phase === "done" ? (S.result && S.result.survived ? " good" : " bad") : "");
+  $("chipSeed").innerHTML = `Seed <b>${S.seed}</b>`;
+}
+
+function renderCards(){
+  const snap = invSnap();
+  const inInv = S.phase === "invasion" || S.phase === "done";
+  $("cards").innerHTML = VILLAGES.map(name => {
+    const v = S.villages.find(x => x.name === name);
+    const pop = (inInv && snap) ? snap.pops[name] : v.pop;
+    const status = (inInv && snap) ? snap.status[name] : null;
+    let statusTxt = "";
+    if (status){
+      if (status === "fighting") statusTxt = `⚔ fighting${snap.current === name ? " now" : ""}` + (snap.hidden && snap.hidden[name] ? ` · 🕳 ${fmtInt(snap.hidden[name])} hiding in the mine` : "");
+      else if (status === "fallen") statusTxt = `💀 fell on day ${snap.fall_days[name] ?? "?"}` + (pop > 0 ? ` — ${fmtInt(pop)} survived in the mine` : "");
+      else if (status === "held") statusTxt = "🛡 held the wall";
+      else if (status === "spared") statusTxt = "🌅 horde never reached it";
+      else if (status === "pending") statusTxt = "…waiting";
+      else if (status === "empty") statusTxt = "empty";
+    }
+    const wallPre = v.wall;   // live: the invasion mutates v.wall as the horde chews it
+    return `<div class="card${name === selectedVillage ? " sel" : ""}" data-v="${name}" style="--vc:${COLORS[name]}">
+      <div class="cname">${name}
+        <span class="song${v.song ? " on" : ""}">${v.song ? "🎵 singing" : "silent"}</span>
+      </div>
+      <div class="stat"><span>People</span><span>${fmtInt(pop)}</span></div>
+      <div class="stat"><span>Belief</span><span>${v.belief.toFixed(1)}</span></div>
+      <div class="meter"><i style="width:${Math.max(0, Math.min(100, v.belief))}%"></i></div>
+      <div class="stat"><span>Wall</span><span>${Number(wallPre).toFixed(2)} m</span></div>
+      <div class="meter"><i style="width:${Math.max(0, Math.min(100, wallPre / 4 * 100))}%;opacity:.7"></i></div>
+      <div class="stat"><span>Stored food</span><span>${v.food.toFixed(2)} yrs</span></div>
+      <div class="stat"><span>Workers</span><span>${v.workers}</span></div>
+      ${v.culture ? `<div class="stat"><span>Character</span><span>${({builders:"🧱 builders", farmers:"🌾 farmers", traders:"🤝 traders", raiders:"⚔️ raiders"})[v.culture] || esc(v.culture)}</span></div>` : ""}
+      ${v.age ? `<div class="stat"><span>Age</span><span>${esc(v.age)}</span></div>` : ""}
+      ${v.weapons ? `<div class="stat"><span>Weapons</span><span>${v.weapons.length ? v.weapons.map(w => ({spears:"🔱 spears", slings:"🪨 slings", bows:"🏹 bows"})[w] || w).join(" ") : "—"}</span></div>` : ""}
+      ${v.mine ? `<div class="stat"><span>Mine</span><span>⛏ ${Math.round(v.mine)} m · shelters ${fmtInt(v.shelter)}</span></div>
+        <div class="stat"><span>Ore</span><span title="stone · copper · iron">🪨 ${fmtInt(v.ore.stone)} · 🟤 ${fmtInt(v.ore.copper)} · ⚙️ ${fmtInt(v.ore.iron)}</span></div>` : ""}
+      ${v.weapons && v.weapons.includes("bows") ? `<div class="stat"><span>Arrows</span><span>${fmtInt((inInv && snap && snap.arrows) ? snap.arrows[name] : v.arrows)}</span></div>` : ""}
+      ${statusTxt ? `<div class="statusline">${statusTxt}</div>` : ""}
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".card").forEach(el => {
+    el.onclick = () => { selectedVillage = el.dataset.v; renderGodTabs(); syncGod(); renderCards(); };
+  });
+}
+
+function renderGodTabs(){
+  $("godTabs").innerHTML = VILLAGES.map(v =>
+    `<div class="tab${v === selectedVillage ? " sel" : ""}" data-v="${v}" style="border-top-color:${COLORS[v]}">
+      <span class="dot" style="background:${COLORS[v]}"></span>${v}</div>`).join("");
+  document.querySelectorAll(".tab").forEach(el => {
+    el.onclick = () => { selectedVillage = el.dataset.v; renderGodTabs(); syncGod(); renderCards(); };
+  });
+  $("godSub").textContent = `editing ${selectedVillage}`;
+}
+
+function syncGod(){
+  if (!S) return;
+  const v = S.villages.find(x => x.name === selectedVillage);
+  if (!v) return;
+  $("gbRange").value = Math.round(v.belief);
+  $("gbVal").textContent = v.belief.toFixed(1);
+  $("gwRange").value = Math.min(6, Number(v.wall.toFixed(1)));
+  $("gwVal").textContent = v.wall.toFixed(2) + " m";
+  $("gfRange").value = Math.min(1, Number(v.food.toFixed(2)));
+  $("gfVal").textContent = v.food.toFixed(2) + " yrs";
+
+  const done = S.phase === "done";
+  const inv = S.phase === "invasion";
+  $("gr-belief").classList.toggle("disabled", done || inv);
+  $("gr-song").classList.toggle("disabled", done || inv);
+  $("gr-food").classList.toggle("disabled", done || inv);
+  $("gr-people").classList.toggle("disabled", done || inv);
+  $("gr-wall").classList.toggle("disabled", done);
+  document.querySelectorAll("#godPanel button").forEach(b => {
+    const isWall = ["set_wall","raze_wall"].includes(b.dataset.act);
+    if (isWall) b.disabled = done;
+    else b.disabled = done || inv;
+  });
+  $("gbRange").disabled = done || inv;
+  $("gfRange").disabled = done || inv;
+  $("gwRange").disabled = done;
+}
+
+function renderInvasion(){
+  const show = invSnaps.length > 0;
+  $("invCharts").hidden = !show;
+  if (!show) return;
+  $("legInvPop").innerHTML = legendHtml(invOrder());
+  const snap = invSnap();
+  const statusOf = n => {
+    const s = snap.status[n];
+    if (s === "fallen") return `<span class="invPill fallen">${n} fell day ${snap.fall_days[n]}</span>`;
+    if (s === "held") return `<span class="invPill held">${n} held</span>`;
+    if (s === "spared") return `<span class="invPill spared">${n} spared</span>`;
+    if (s === "fighting") return `<span class="invPill fighting">${n} fighting</span>`;
+    return `<span class="invPill">${n} waiting</span>`;
+  };
+  $("invDayNote").textContent = `day ${snap.day}` + (snap.done ? " — over" : "");
+  $("invSummary").innerHTML = `<span>Horde: <b>${fmtInt(snap.zombies)}</b></span>` +
+    `<span>Active: <b>${snap.current || "—"}</b></span>` +
+    invOrder().map(statusOf).join("");
+}
+
+function renderBanner(){
+  const b = $("banner");
+  if (S.phase !== "done" || !S.result){
+    if (S.phase === "ready"){
+      b.hidden = false;
+      b.className = "";
+      b.innerHTML = S.extended
+        ? `<span class="big">Horde #${S.wave} is on the horizon</span>
+           <span class="detail">Press <b>▶ Play invasion</b> to watch it come ashore${S.landing_choice === "random" ? "" : ` at ${esc(S.landing)}`}. Last chance to play god before it lands.</span>`
+        : `<span class="big">The horde is on the horizon</span>
+        <span class="detail">No years left to prepare. Press <b>▶ Play</b> to watch the 10,000 come ashore — this is your last chance to play god.</span>`;
+      return;
+    }
+    const last = S.waves && S.waves.length ? S.waves[S.waves.length - 1] : null;
+    if (S.extended && S.phase === "prepare" && last && S.year - last.year < 4){
+      const falls = Object.entries(last.fall_days || {}).map(([n, d]) => `${n} day ${d}`);
+      b.hidden = false;
+      b.className = "win";
+      b.innerHTML = `<span class="big">🛡 Horde #${last.wave} (${fmtInt(last.horde)}, landed at ${esc(last.landing)}) is beaten — ${fmtInt(last.survivors)} survivors</span>
+        <span class="detail">${falls.length ? "Fell: " + falls.join(", ") + ". " : "No village fell. "}The survivors rebuild; horde #${S.wave} is due in year ${S.next_wave}.</span>`;
+      return;
+    }
+    b.hidden = true;
+    return;
+  }
+  const r = S.result;
+  b.hidden = false;
+  b.className = r.survived ? "win" : "lose";
+  const falls = invOrder().filter(n => r.fall_days[n] != null).map(n => `${n} day ${r.fall_days[n]}`);
+  b.innerHTML = r.survived && S.extended
+    ? `<span class="big">🌅 The chronicle ends in year ${S.year} — ${fmtInt(r.survivors)} people alive</span>
+       <span class="detail">${S.waves.length} hordes came; ${S.waves.filter(w => w.survived).length} were beaten.</span>`
+    : r.survived
+    ? `<span class="big">🌅 The island held — ${fmtInt(r.survivors)} survivors</span>
+       <span class="detail">Horde rotted out by day ${r.day}. ${falls.length ? "Fell: " + falls.join(", ") : "No village fell."}</span>
+       <span class="detail">Seeds &amp; parameters can be changed for a new game, or run the ensemble.</span>`
+    : S.extended && r.reason && r.reason.includes("last person")
+    ? `<span class="big no">💀 The last person on the island died in year ${S.year}</span>
+       <span class="detail">${S.waves.length} hordes came; ${S.waves.filter(w => w.survived).length} were beaten.</span>`
+    : S.extended && S.waves.length
+    ? `<span class="big no">💀 Horde #${S.waves[S.waves.length - 1].wave} wiped out the island in year ${S.year}</span>
+       <span class="detail">${S.waves.length - 1} earlier hordes were beaten. ${falls.length ? "Fell: " + falls.join(", ") + "." : ""}</span>
+       <span class="detail">Change seeds or parameters for a new game, or run the ensemble.</span>`
+    : `<span class="big no">💀 Every village fell</span>
+       <span class="detail">${falls.length ? "Fell: " + falls.join(", ") : "No village fell."} Horde left: ${fmtInt(r.zombies_end)}</span>
+       <span class="detail">Seeds &amp; parameters can be changed for a new game, or run the ensemble.</span>`;
+}
+
+function renderLog(){
+  const entries = S.log.slice(-120).reverse();          // newest first
+  const el = $("log");
+  el.innerHTML = entries.map(e =>
+    `<div class="e${e.god ? " god" : ""}"><span class="yr">Year ${e.year}</span>${esc(e.text.replace(/^Year \d+: /, ""))}</div>`
+  ).join("");
+  el.scrollTop = 0;
+}
+
+function renderPlayButtons(){
+  const btn = $("btnPlay");
+  const done = S.phase === "done";
+  btn.textContent = playing ? "⏸ Pause" : (S.phase === "ready" || S.phase === "invasion" ? "▶ Play invasion" : "▶ Play");
+  btn.disabled = done;
+  $("btnStep").disabled = S.phase !== "prepare";
+  $("btnStep10").disabled = S.phase !== "prepare";
+  $("btnSkip").disabled = S.phase !== "prepare";
+  $("btnNew").disabled = false;
+}
+
+// ---------- animated island scene ----------
+async function initScene(){
+  try{
+    const zs = window.ZScene || await Promise.race([
+      window.ZSceneReady,
+      new Promise((_, rej) => setTimeout(() => rej(new Error("scene script did not load")), 15000)),
+    ]);
+    await zs.init($("cScene"));
+    sceneReady = true;
+  }catch(e){
+    console.warn("island scene unavailable:", e);
+    sceneReady = false;
+    const w = $("sceneWrap");
+    if (w) w.innerHTML = `<div class="sceneFallback">Animated island unavailable — WebGL is required.<br>The charts and controls below still work.</div>`;
+  }
+}
+
+function renderScene(){
+  // wide layout: island fills the viewport below the cards (+ banner when shown)
+  const ch = $("cards").offsetHeight + ($("banner").hidden ? 0 : $("banner").offsetHeight + 12);
+  if (ch && ch !== renderScene._ch){ renderScene._ch = ch; document.documentElement.style.setProperty("--cardsH", ch + "px"); }
+  if (!sceneReady || !S) return;
+  const snap = invSnap();
+  const inInv = (S.phase === "invasion" || S.phase === "done") && snap;
+  window.ZScene.setState(S, inInv ? snap : null);
+
+  $("sceneYear").textContent = inInv ? `DAY ${snap.day}` : `YEAR ${S.year}`;
+  $("sceneNote").textContent = inInv
+    ? `horde ${fmtInt(snap.zombies)}${snap.current ? " · fighting " + snap.current : ""}`
+    : (S.phase === "ready" ? "the horde is at the horizon" : `${S.horizon - S.year} years to the next horde`);
+
+  const labs = $("sceneLabels");
+  if (!labs) return;
+  labs.innerHTML = VILLAGES.map(n => {
+    const v = S.villages.find(x => x.name === n);
+    const lp = window.ZScene && window.ZScene.labelPos ? window.ZScene.labelPos(n) : null;
+    const pop = inInv ? snap.pops[n] : v.pop;
+    const status = inInv ? snap.status[n] : null;
+    const cls = (v.song ? " sing" : "") + (status === "fallen" ? " fallen" : "");
+    const style = lp ? `left:${lp.x.toFixed(1)}px;top:${lp.y.toFixed(1)}px${lp.hidden ? ";display:none" : ""}` : "display:none";
+    return `<div class="slabel${cls}" data-v="${n}" style="${style}">
+      <i class="dot" style="background:${COLORS[n]}"></i><b>${n}</b>${pop > 0 ? fmtInt(pop) : "—"}${v.song ? " ♪" : ""}${status === "fallen" ? " 💀" : ""}</div>`;
+  }).join("");
+}
+
+function renderAll(){
+  if (!S) return;
+  renderChips();
+  renderCards();
+  renderGodTabs();
+  syncGod();
+  drawCharts();
+  renderInvasion();
+  renderBanner();
+  renderLog();
+  renderScene();
+  renderPlayButtons();
+}
+
+// ---------- actions ----------
+function applyRecords(recs){
+  for (const r of recs){
+    const h = hist[r.village];
+    if (!h) continue;
+    h.year.push(r.year); h.belief.push(r.belief); h.wall.push(r.wall);
+    h.pop.push(r.pop); h.food.push(r.food);
+  }
+}
+
+async function newGame(){
+  stopPlay();
+  try{
+    $("btnNew").disabled = true;
+    const st = await api("/api/session", {config: cfg, seed: Number($("inpSeed").value) || 0, horizon: Number($("rHorizon").value) || 100, landing: $("selLanding").value});
+    S = st.state;
+    hist = {}; markers = []; invSnaps = [];
+    for (const v of S.villages){
+      hist[v.name] = {year:[0], belief:[v.belief], wall:[0], pop:[v.pop], food:[0]};
+    }
+    $("ensResult").innerHTML = "";
+    renderAll();
+  }catch(e){ toast("Could not start a game: " + e.message, true); }
+  finally{ $("btnNew").disabled = false; }
+}
+
+async function stepYears(n){
+  if (!S || S.phase !== "prepare" || busy) return;
+  busy = true;
+  try{
+    const res = await api(`/api/session/${S.id}/step`, {years:n});
+    S = res.state;
+    if (invSnaps.length && S.phase === "prepare") invSnaps = [];   // a new wave's prep has begun
+    applyRecords(res.records || []);
+    renderAll();
+  }catch(e){ stopPlay(); if (!e.quiet) { toast("Step failed (session expired?) — starting a new game", true); await newGame(); } }
+  finally{ busy = false; }
+}
+
+async function invadeDays(n){
+  if (!S || busy) return;
+  busy = true;
+  try{
+    const res = await api(`/api/session/${S.id}/invade`, {days:n});
+    S = res.state;
+    invSnaps = invSnaps.concat(res.snapshots || []);
+    renderAll();
+  }catch(e){ stopPlay(); if (!e.quiet) { toast("Invasion call failed — starting a new game", true); await newGame(); } }
+  finally{ busy = false; }
+}
+
+async function skipToInvasion(){
+  if (!S || S.phase !== "prepare") return;
+  stopPlay();
+  await stepYears(S.horizon - S.year);
+  toast("Year " + S.year + " — the horde is on the horizon");
+}
+
+function stopPlay(){
+  playing = false;
+  if (playTimer){ clearTimeout(playTimer); playTimer = null; }
+  if (S) renderPlayButtons();
+}
+
+function startPlay(){
+  if (!S || playing) return;
+  if (S.phase === "done") return;
+  playing = true;
+  renderPlayButtons();
+  tick();
+}
+
+async function tick(){
+  if (!playing || !S) return;
+  const sp = SPEEDS[$("selSpeed").value] || SPEEDS.normal;
+  try{
+    if (S.phase === "prepare") await stepYears(sp.years);
+    else if (S.phase === "ready" || S.phase === "invasion") await invadeDays(sp.days);
+  }catch(e){
+    console.error(e); stopPlay(); return;
+  }
+  if (!playing) return;
+  if (S.phase === "done"){ stopPlay(); return; }
+  playTimer = setTimeout(tick, sp.delay);
+}
+
+async function godAct(action, value){
+  if (!S || busy) return;
+  busy = true;
+  try{
+    const res = await api(`/api/session/${S.id}/act`, {village: selectedVillage, action, value});
+    S = res.state;
+    if (res.ok){
+      if (S.phase === "prepare") markers.push({x: S.year, text: res.text});
+      toast(`${selectedVillage}: ${res.text}`);
+    } else {
+      toast(res.error || "That did nothing", true);
+    }
+    renderAll();
+  }catch(e){ if (!e.quiet) toast("Action failed: " + e.message, true); }
+  finally{ busy = false; }
+}
+
+async function runEnsemble(){
+  const btn = $("btnEns");
+  btn.disabled = true;
+  btn.textContent = "Running…";
+  $("ensResult").innerHTML = `<div class="hint">Running replicates…</div>`;
+  try{
+    const runs = Math.max(10, Math.min(2000, Number($("ensRuns").value) || 200));
+    const res = await api("/api/batch", {config: cfg, runs, horizon: Number($("rHorizon").value) || 100,
+                                          seed: Number($("inpSeed").value) || 0});
+    renderEnsemble(res);
+  }catch(e){ $("ensResult").innerHTML = `<div class="hint">Failed: ${esc(e.message)}</div>`; }
+  finally{ btn.disabled = false; btn.textContent = "Run ensemble"; }
+}
+
+function renderEnsemble(res){
+  const s = res.summary;
+  const rows = Object.entries(s.by_song || {});
+  const bySong = rows.map(([k, b]) => `<tr>
+      <td>${k} song${k === "1" ? "" : "s"}</td>
+      <td>${b.runs}</td>
+      <td>${b.survived}</td>
+      <td>${(b.rate * 100).toFixed(1)}%</td>
+      <td style="width:34%"><div class="bar"><i style="width:${(b.rate * 100).toFixed(1)}%"></i></div></td>
+    </tr>`).join("");
+  $("ensResult").innerHTML = `
+    <div class="ensHeadline">
+      Survival <b>${(s.survival_rate * 100).toFixed(1)}%</b> over ${res.runs} runs
+      (horizon ${res.horizon}, seeds ${res.seed}–${res.seed + res.runs - 1})<br>
+      Mean songs <b>${s.mean_songs}</b> · median population <b>${fmtInt(s.population_median)}</b>
+      · mean survivors <b>${s.mean_survivors}</b>
+    </div>
+    <table class="ens">
+      <tr><th>Songs at year ${res.horizon}</th><th>Runs</th><th>Survived</th><th>Rate</th><th></th></tr>
+      ${bySong}
+    </table>`;
+}
+
+// ---------- parameters UI ----------
+function renderParams(){
+  const groups = [];
+  for (const p of PARAMS){
+    if (!groups.includes(p.group)) groups.push(p.group);
+  }
+  $("paramsBody").innerHTML = groups.map(g => {
+    const rows = PARAMS.filter(p => p.group === g).map(p => {
+      if (p.bool){
+        return `<div class="prow"><label style="cursor:pointer"><span>${esc(p.label)}</span>
+          <input type="checkbox" id="p-${p.name}" ${cfg[p.name] ? "checked" : ""} style="accent-color:var(--accent)"></label></div>`;
+      }
+      const v = Number(cfg[p.name]);
+      return `<div class="prow">
+        <label><span>${esc(p.label)}</span><output id="pout-${p.name}">${fmtVal(p.name, v)}</output></label>
+        <input type="range" id="p-${p.name}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}">
+      </div>`;
+    }).join("");
+    return `<div class="pgroup">${esc(g)}</div>${rows}`;
+  }).join("");
+
+  for (const p of PARAMS){
+    const el = $("p-" + p.name);
+    if (!el) continue;
+    el.oninput = () => {
+      if (p.bool){ cfg[p.name] = el.checked; return; }
+      cfg[p.name] = parseFloat(el.value);
+      $("pout-" + p.name).textContent = fmtVal(p.name, cfg[p.name]);
+    };
+  }
+}
+
+// ---------- wiring ----------
+function wire(){
+  $("btnPlay").onclick = () => { playing ? stopPlay() : startPlay(); };
+  $("btnStep").onclick = () => { stopPlay(); stepYears(1); };
+  $("btnStep10").onclick = () => { stopPlay(); stepYears(10); };
+  $("btnSkip").onclick = skipToInvasion;
+  $("btnNew").onclick = newGame;
+  $("btnDice").onclick = () => { $("inpSeed").value = Math.floor(Math.random() * 1e6); };
+  $("rHorizon").oninput = () => { $("vHorizon").textContent = $("rHorizon").value; };
+  $("selSpeed").onchange = () => { if (playing){ /* next tick picks it up */ } };
+
+  // god panel: sliders apply on release
+  $("gbRange").oninput = () => { $("gbVal").textContent = (+$("gbRange").value).toFixed(0); };
+  $("gbRange").onchange = () => godAct("set_belief", Number($("gbRange").value));
+  $("gwRange").oninput = () => { $("gwVal").textContent = (+$("gwRange").value).toFixed(1) + " m"; };
+  $("gwRange").onchange = () => godAct("set_wall", Number($("gwRange").value));
+  $("gfRange").oninput = () => { $("gfVal").textContent = (+$("gfRange").value).toFixed(2) + " yrs"; };
+  $("gfRange").onchange = () => godAct("set_food", Number($("gfRange").value));
+
+  document.querySelectorAll("#godPanel button").forEach(b => {
+    b.onclick = () => {
+      const act = b.dataset.act;
+      const val = b.dataset.val;
+      godAct(act, val === undefined ? undefined : Number(val));
+    };
+  });
+
+  // collapsible panels
+  document.querySelectorAll("h2[data-toggle]").forEach(h => {
+    h.onclick = () => h.closest(".panel").classList.toggle("collapsed");
+  });
+
+  $("btnApplyParams").onclick = newGame;
+  $("btnResetParams").onclick = () => {
+    cfg = JSON.parse(JSON.stringify(DEFAULTS));
+    renderParams();
+    toast("Parameters reset to defaults — Apply & new game to use them");
+  };
+  $("btnEns").onclick = runEnsemble;
+
+  // redraw charts on resize
+  let rz = null;
+  window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawCharts, 120); });
+}
+
+async function boot(){
+  try{
+    const meta = await api("/api/params");
+    PARAMS = meta.params;
+    DEFAULTS = meta.defaults;
+    cfg = JSON.parse(JSON.stringify(DEFAULTS));
+    renderParams();
+    $("legBelief").innerHTML = legendHtml(VILLAGES);
+    $("legWall").innerHTML = legendHtml(VILLAGES);
+    $("legPop").innerHTML = legendHtml(VILLAGES);
+    $("legInvPop").innerHTML = legendHtml(ORDER);   // re-ordered per game in renderInvasion
+    wire();
+    await initScene();
+    await newGame();
+  }catch(e){
+    document.body.insertAdjacentHTML("afterbegin",
+      `<div style="padding:16px;color:#ff8a80">Failed to load: ${esc(e.message)}</div>`);
+  }
+}
+boot();
+</script>
+</body>
+</html>
